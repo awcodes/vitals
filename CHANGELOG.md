@@ -2,7 +2,7 @@
 
 All notable changes to `awcodes/vitals` are documented in this file.
 
-## Unreleased
+## 1.1.0 - 2026-12-15
 
 - Monitor groups, off until a panel calls `VitalsPlugin::make()->groups()`. A
   group is a name, a set of monitors and a set of users. With groups on, users
