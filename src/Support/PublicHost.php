@@ -68,11 +68,9 @@ final readonly class PublicHost implements ValidationRule
     public function isPrivate(string $host): bool
     {
         foreach ($this->addressesFor($host) as $address) {
-            if (! filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
-                return true;
-            }
+            $address = $this->nat64EmbeddedAddress($address) ?? $address;
 
-            if ($this->isNat64($address)) {
+            if (! filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
                 return true;
             }
         }
@@ -81,16 +79,23 @@ final readonly class PublicHost implements ValidationRule
     }
 
     /**
-     * The NAT64 well-known prefix (64:ff9b::/96) embeds an IPv4 address,
-     * so 64:ff9b::7f00:1 reaches 127.0.0.1. PHP's filters don't flag it.
+     * The IPv4 address inside a NAT64 address (64:ff9b::/96), which is
+     * judged in its place. PHP's filters pass every NAT64 address, yet
+     * 64:ff9b::7f00:1 reaches 127.0.0.1. DNS64 resolvers, as on IPv6-only
+     * hosting, return one for every IPv4-only site, so a public site like
+     * 64:ff9b::a5e3:5efc (165.227.94.252) must still pass.
      */
-    private function isNat64(string $address): bool
+    private function nat64EmbeddedAddress(string $address): ?string
     {
         $packed = @inet_pton($address);
 
-        return $packed !== false
-            && mb_strlen($packed, '8bit') === 16
-            && mb_substr($packed, 0, 12, '8bit') === mb_substr((string) inet_pton('64:ff9b::'), 0, 12, '8bit');
+        if ($packed === false
+            || mb_strlen($packed, '8bit') !== 16
+            || mb_substr($packed, 0, 12, '8bit') !== mb_substr((string) inet_pton('64:ff9b::'), 0, 12, '8bit')) {
+            return null;
+        }
+
+        return inet_ntop(mb_substr($packed, 12, null, '8bit')) ?: null;
     }
 
     /** @return list<string> */

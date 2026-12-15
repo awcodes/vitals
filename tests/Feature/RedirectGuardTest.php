@@ -62,6 +62,7 @@ it('stops before following a redirect to a private address', function (string $l
     'ipv6 loopback' => ['http://[::1]/'],
     'ipv6 unique local' => ['http://[fd00::1]/'],
     'nat64 to loopback' => ['http://[64:ff9b::7f00:1]/'],
+    'nat64 to private network' => ['http://[64:ff9b::c0a8:101]/'],
 ]);
 
 it('stops at a later hop in a redirect chain', function (): void {
@@ -84,6 +85,16 @@ it('still follows redirects to public addresses', function (): void {
     expect($result['exception'])->toBeNull()
         ->and($result['response']?->getStatusCode())->toBe(200)
         ->and($result['unused'])->toBe(0);
+});
+
+it('follows redirects to public addresses reached through NAT64', function (): void {
+    $result = requestThroughRedirects($this->monitor, [
+        new Response(301, ['Location' => 'http://[64:ff9b::5db8:d70f]/home']),
+        new Response(200),
+    ]);
+
+    expect($result['exception'])->toBeNull()
+        ->and($result['response']?->getStatusCode())->toBe(200);
 });
 
 it('records a blocked redirect as a readable failed check', function (): void {
@@ -113,6 +124,10 @@ it('treats only hosts that resolve to private or reserved addresses as private',
     'public ipv4 with internal ipv6' => ['example.com', ['93.184.215.14', '::1'], true],
     'link-local ipv6' => ['fe80::1', [], true],
     'nat64 embedding loopback' => ['64:ff9b::7f00:1', [], true],
+    'nat64 embedding private' => ['64:ff9b::a00:5', [], true],
+    'nat64 embedding public' => ['64:ff9b::5db8:d70e', [], false],
+    'public name behind dns64' => ['example.com', ['93.184.215.14', '64:ff9b::5db8:d70e'], false],
+    'name behind dns64 embedding private' => ['intranet.example.com', ['64:ff9b::c0a8:5'], true],
 ]);
 
 it('resolves hosts-file names as well as DNS', function (): void {

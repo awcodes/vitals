@@ -2,6 +2,14 @@
 
 All notable changes to `awcodes/vitals` are documented in this file.
 
+## Unreleased
+
+- Sites reached through NAT64 are judged by the IPv4 address they embed.
+  `PublicHost` rejected every `64:ff9b::/96` address, so on IPv6-only hosting
+  with DNS64, such as Laravel Cloud, every IPv4-only site failed the
+  public-address rule when added, and a redirect to one was blocked. NAT64
+  addresses that embed a private or reserved IPv4 address are still rejected.
+
 ## 1.0.0 - 2026-11-23
 
 - First stable release. The public surface — config keys, plugin options,
