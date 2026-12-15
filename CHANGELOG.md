@@ -2,7 +2,7 @@
 
 All notable changes to `awcodes/vitals` are documented in this file.
 
-## Unreleased
+## 1.0.1 - 2026-12-15
 
 - Sites reached through NAT64 are judged by the IPv4 address they embed.
   `PublicHost` rejected every `64:ff9b::/96` address, so on IPv6-only hosting
