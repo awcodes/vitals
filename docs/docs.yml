@@ -8,6 +8,7 @@ navigation:
   - configuration
   - usage
   - authorization
+  - groups
 
   - label: Operations
     children:

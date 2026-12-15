@@ -56,4 +56,23 @@ class MonitorPolicy
     {
         return true;
     }
+
+    /**
+     * Seeing every monitor whatever its groups. Only consulted when the
+     * plugin's groups are on; without it a user sees the monitors in their
+     * own groups. It is checked against the model class, without a record.
+     */
+    public function viewAll(Authenticatable $user): bool
+    {
+        return true;
+    }
+
+    /**
+     * Creating, editing and deleting monitor groups, including who belongs
+     * to them. It is checked against the model class, without a record.
+     */
+    public function manageGroups(Authenticatable $user): bool
+    {
+        return true;
+    }
 }

@@ -8,6 +8,7 @@ use Awcodes\Vitals\Enums\CertificateHealth;
 use Awcodes\Vitals\Enums\MonitorHealth;
 use Awcodes\Vitals\Filament\Widgets\VitalsAlertsWidget;
 use Awcodes\Vitals\Models\Monitor;
+use Awcodes\Vitals\Models\MonitorGroup;
 use Awcodes\Vitals\Support\MonitorInspection;
 use Awcodes\Vitals\Support\PublicHost;
 use Awcodes\Vitals\Support\UptimeHistory;
@@ -21,7 +22,10 @@ use Filament\Actions\ActionGroup;
 use Filament\Actions\Concerns\InteractsWithActions;
 use Filament\Actions\Contracts\HasActions;
 use Filament\Actions\DeleteAction;
+use Filament\Facades\Filament;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\ViewEntry;
@@ -46,6 +50,7 @@ use Filament\Tables\Table;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Gate;
@@ -134,7 +139,7 @@ final class VitalsPage extends Page implements HasActions, HasSchemas, HasTable
     public function table(Table $table): Table
     {
         return $table
-            ->query(Monitor::query()->with('latestCheck'))
+            ->query($this->monitorQuery()->with('latestCheck'))
             ->defaultSort(fn (Builder $query): Builder => $this->orderByAttention($query))
             ->header(fn (): View => view('vitals::components.table-header', $this->tableHeaderData()))
             ->columns([
@@ -209,6 +214,13 @@ final class VitalsPage extends Page implements HasActions, HasSchemas, HasTable
                     ->label('SSL needs attention')
                     ->toggle()
                     ->query(fn (Builder $query): Builder => $query->whereKey($this->monitorKeysWithCertificateIssues())),
+                SelectFilter::make('group')
+                    ->label('Group')
+                    ->options(fn (): array => $this->groupOptions())
+                    ->query(fn (Builder $query, array $data): Builder => blank($data['value'] ?? null)
+                        ? $query
+                        : $query->whereHas('groups', fn (Builder $groups): Builder => $groups->whereKey($data['value'])))
+                    ->visible(fn (): bool => $this->hasGroups()),
                 TernaryFilter::make('paused')
                     ->label('Monitoring')
                     ->trueLabel('Paused')
@@ -298,6 +310,10 @@ final class VitalsPage extends Page implements HasActions, HasSchemas, HasTable
                     'certificate_check_enabled' => str_starts_with($url, 'https://'),
                     'uptime_check_interval_in_minutes' => config('uptime-monitor.uptime_check.run_interval_in_minutes'),
                 ]);
+
+                if ($this->hasGroups()) {
+                    $monitor->groups()->sync($this->allowedGroupKeys($data['groups'] ?? []));
+                }
 
                 $this->runChecksFor($monitor);
             });
@@ -472,6 +488,7 @@ final class VitalsPage extends Page implements HasActions, HasSchemas, HasTable
                 'url' => $record->raw_url,
                 'server_url' => $record->server_url,
                 'certificate_check_enabled' => $record->certificate_check_enabled,
+                'groups' => $this->hasGroups() ? $this->allowedGroupKeys($record->groups()->pluck('monitor_groups.id')->all()) : [],
             ])
             ->schema(fn (Monitor $record): array => [
                 ...$this->monitorFormSchema($record),
@@ -487,6 +504,10 @@ final class VitalsPage extends Page implements HasActions, HasSchemas, HasTable
                     'server_url' => $data['server_url'] ?? null,
                     'certificate_check_enabled' => (bool) $data['certificate_check_enabled'],
                 ]);
+
+                if ($this->hasGroups()) {
+                    $this->syncGroups($record, $data['groups'] ?? []);
+                }
 
                 if ($urlChanged) {
                     $this->runChecksFor($record);
@@ -546,7 +567,7 @@ final class VitalsPage extends Page implements HasActions, HasSchemas, HasTable
             });
     }
 
-    /** @return list<TextInput> */
+    /** @return list<Field> */
     private function monitorFormSchema(?Monitor $record = null): array
     {
         return [
@@ -560,18 +581,38 @@ final class VitalsPage extends Page implements HasActions, HasSchemas, HasTable
                 ->url()
                 ->rule(new PublicHost, condition: fn (): bool => ! config('vitals.allow_private_addresses'))
                 ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-                    $alreadyMonitored = Monitor::query()
+                    // Every monitor, not only the visible ones: a site is checked
+                    // once however many groups want it.
+                    $existing = Monitor::query()
                         ->where('url', rtrim((string) $value, '/'))
                         ->when($record, fn (Builder $query, Monitor $record): Builder => $query->whereKeyNot($record->getKey()))
-                        ->exists();
+                        ->first();
 
-                    if ($alreadyMonitored) {
-                        $fail('This site is already being monitored.');
+                    if (! $existing instanceof Monitor) {
+                        return;
                     }
+
+                    $fail($this->hasGroups() && ! $this->monitorQuery()->whereKey($existing->getKey())->exists()
+                        ? 'This site is already being monitored. Ask someone who manages groups to add it to yours.'
+                        : 'This site is already being monitored.');
                 }),
             TextInput::make('server_url')
                 ->label('Server URL')
                 ->url(),
+            Select::make('groups')
+                ->label('Groups')
+                ->options(fn (): array => $this->groupOptions())
+                ->multiple()
+                ->required(fn (): bool => ! $this->canViewAllMonitors())
+                ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                    $chosen = array_map(intval(...), (array) $value);
+
+                    if (array_diff($chosen, array_keys($this->groupOptions())) !== []) {
+                        $fail('Choose from the groups listed.');
+                    }
+                })
+                ->helperText(fn (): string => $this->canViewAllMonitors() ? 'Members of these groups see the site.' : 'You see the sites in your groups.')
+                ->visible(fn (): bool => $this->hasGroups()),
         ];
     }
 
@@ -645,6 +686,68 @@ final class VitalsPage extends Page implements HasActions, HasSchemas, HasTable
     /** @return Collection<int, Monitor> */
     private function monitors(): Collection
     {
-        return $this->monitors ??= Monitor::query()->with('latestCheck')->orderBy('name')->get();
+        return $this->monitors ??= $this->monitorQuery()->with('latestCheck')->orderBy('name')->get();
+    }
+
+    /**
+     * Every monitor, or with groups on only those the user may see.
+     *
+     * @return Builder<Monitor>
+     */
+    private function monitorQuery(): Builder
+    {
+        return Monitor::query()->when($this->hasGroups(), fn (Builder $query): Builder => $query->visibleTo(Filament::auth()->user()));
+    }
+
+    private function hasGroups(): bool
+    {
+        return VitalsPlugin::current()?->hasGroups() ?? false;
+    }
+
+    private function canViewAllMonitors(): bool
+    {
+        return Gate::allows('viewAll', Monitor::class);
+    }
+
+    /**
+     * The groups the user can put a site in: every group if they see every
+     * monitor, otherwise their own.
+     *
+     * @return array<int, string>
+     */
+    private function groupOptions(): array
+    {
+        $user = Filament::auth()->user();
+
+        return MonitorGroup::query()
+            ->when(! $this->canViewAllMonitors(), fn (Builder $query): Builder => $user instanceof Model ? $query->withMember($user) : $query->whereRaw('0 = 1'))
+            ->orderBy('name')
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    /**
+     * @param  array<mixed>  $keys
+     * @return list<int>
+     */
+    private function allowedGroupKeys(array $keys): array
+    {
+        return array_values(array_intersect(array_keys($this->groupOptions()), array_map(intval(...), $keys)));
+    }
+
+    /**
+     * Replaces the groups the user can choose from and keeps the rest, so
+     * someone who sees only some groups can't take a site out of the others.
+     *
+     * @param  array<mixed>  $keys
+     */
+    private function syncGroups(Monitor $monitor, array $keys): void
+    {
+        $hidden = $monitor->groups()
+            ->whereKeyNot(array_keys($this->groupOptions()))
+            ->pluck('monitor_groups.id')
+            ->all();
+
+        $monitor->groups()->sync([...$hidden, ...$this->allowedGroupKeys($keys)]);
     }
 }

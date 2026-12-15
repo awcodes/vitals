@@ -2,6 +2,22 @@
 
 All notable changes to `awcodes/vitals` are documented in this file.
 
+## 1.1.0 - 2026-12-15
+
+- Monitor groups, off until a panel calls `VitalsPlugin::make()->groups()`. A
+  group is a name, a set of monitors and a set of users. With groups on, users
+  see only the monitors in their groups on the Vitals page and in the alerts
+  widget, unless the policy's new `viewAll` ability lets them see every one. A
+  Monitor groups page manages groups for users with the new `manageGroups`
+  ability, and Add monitor and Edit gain a Groups field. Each site is still
+  checked once, whatever its groups.
+- `Monitor::groups()`, `Monitor::groupMembers()` and the
+  `Monitor::visibleTo($user)` scope, for apps that list monitors or route
+  alerts by group themselves.
+- A new migration, `create_vitals_monitor_groups_tables`. Run
+  `php artisan vitals:install` and migrate to publish it. `vitals:doctor`
+  reports its tables when a panel turns groups on.
+
 ## 1.0.1 - 2026-12-15
 
 - Sites reached through NAT64 are judged by the IPv4 address they embed.

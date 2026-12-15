@@ -5,6 +5,19 @@ description: Move an application with its own spatie/laravel-uptime-monitor page
 
 # Upgrading
 
+## From 1.0 to 1.1
+
+1.1 adds [monitor groups](groups.md). They are off until a panel calls `->groups()`, so nothing changes on upgrade. To use them, publish and run the new migration:
+
+```bash
+php artisan vitals:install
+php artisan migrate
+```
+
+`vitals:install` publishes only the migrations you don't have yet, and leaves your config files alone. If you published `config/vitals.php`, add the `groups` keys from the package's copy only if you need to change their defaults.
+
+If your application replaces the `Monitor` policy without extending `MonitorPolicy`, add `viewAll` and `manageGroups` to it before turning groups on. Without them, no one can see monitors outside their own groups or manage groups.
+
 ## From 0.1.0 or 0.1.1
 
 Before 0.1.2, the published migrations' `down()` methods dropped the Vitals tables and columns even when your application already had them, so rolling back their batch could delete monitoring history, and monitor names in an application that had `name` before Vitals. Published migrations are yours and are not updated by `composer update`, so make the `down()` method of each of the four Vitals migrations in `database/migrations` empty:

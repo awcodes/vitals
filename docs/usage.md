@@ -91,7 +91,7 @@ Paused monitors sort to the bottom of the table, show their reason and end time 
 
 ## Notifications
 
-Notifications are Spatie's, sent through the channels in `config/uptime-monitor.php`. With `resend_uptime_check_failed_notification_every_minutes` set to `0`, as [Installation](installation.md#point-spatie-at-vitals) recommends, a site sends one notification when its outage is confirmed and one when it recovers. Certificate notifications follow Spatie's behaviour unchanged.
+Notifications are Spatie's, sent through the channels in `config/uptime-monitor.php`. With [groups](groups.md#alerts-by-group) on, you can route each site's alerts to its group members. With `resend_uptime_check_failed_notification_every_minutes` set to `0`, as [Installation](installation.md#point-spatie-at-vitals) recommends, a site sends one notification when its outage is confirmed and one when it recovers. Certificate notifications follow Spatie's behaviour unchanged.
 
 ## The alerts widget
 

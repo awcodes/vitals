@@ -8,6 +8,8 @@ use Awcodes\Vitals\Commands\DoctorCommand;
 use Awcodes\Vitals\Commands\PruneMonitoringHistoryCommand;
 use Awcodes\Vitals\Commands\ResumeExpiredMonitorPausesCommand;
 use Awcodes\Vitals\Models\Monitor;
+use Awcodes\Vitals\Models\MonitorGroup;
+use Awcodes\Vitals\Policies\MonitorGroupPolicy;
 use Awcodes\Vitals\Support\UptimeCheckTimings;
 use BladeUI\Icons\Factory as IconFactory;
 use Filament\Support\Assets\Css;
@@ -37,6 +39,7 @@ class VitalsServiceProvider extends PackageServiceProvider
         'create_vitals_monitor_checks_table',
         'create_vitals_monitor_incidents_table',
         'create_vitals_monitor_daily_stats_table',
+        'create_vitals_monitor_groups_tables',
     ];
 
     public static string $name = 'vitals';
@@ -144,11 +147,16 @@ class VitalsServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Leaves a policy the app registered for the Monitor model alone. An app
+     * Leaves a policy the app registered for either model alone. An app
      * provider that registers one later replaces this registration anyway.
+     * The group policy defers to the Monitor policy's manageGroups.
      */
     protected function registerPolicy(): void
     {
+        if (! array_key_exists(MonitorGroup::class, Gate::policies())) {
+            Gate::policy(MonitorGroup::class, MonitorGroupPolicy::class);
+        }
+
         if (array_key_exists(Monitor::class, Gate::policies())) {
             return;
         }

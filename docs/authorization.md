@@ -20,6 +20,8 @@ Vitals authorizes the page and every action through a policy registered for its 
 | `delete` | **Delete**. |
 | `pause` | **Pause monitoring** and **Resume monitoring**. |
 | `runChecks` | **Run uptime checks** and **Check now**. It is checked against the model class, without a record. |
+| `viewAll` | With [groups](groups.md) on, seeing every monitor whatever its groups. Checked against the model class. |
+| `manageGroups` | With [groups](groups.md) on, the Monitor groups page. Checked against the model class. |
 
 An action the policy denies is hidden, and calling it anyway is refused.
 
@@ -66,3 +68,7 @@ Then register it in one of two ways:
   ```
 
 Vitals only registers `vitals.policy` when no policy is registered for the model yet, and a policy your application registers later replaces it.
+
+## Monitor groups
+
+The `MonitorGroup` model has its own policy, `Awcodes\Vitals\Policies\MonitorGroupPolicy`, which defers every ability to the `Monitor` policy's `manageGroups`. Restrict `manageGroups` and `viewAll` in your `Monitor` policy rather than replacing the group policy. See [Groups](groups.md#who-sees-what).

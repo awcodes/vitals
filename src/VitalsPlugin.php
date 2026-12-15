@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Awcodes\Vitals;
 
 use Awcodes\Vitals\Filament\Pages\VitalsPage;
+use Awcodes\Vitals\Filament\Resources\MonitorGroups\MonitorGroupResource;
 use Awcodes\Vitals\Filament\Widgets\VitalsAlertsWidget;
 use BackedEnum;
 use Filament\Contracts\Plugin;
@@ -30,6 +31,10 @@ class VitalsPlugin implements Plugin
     protected ?string $timezone = null;
 
     protected bool $hasAlertsWidget = true;
+
+    protected bool $hasGroups = false;
+
+    protected string $groupsNavigationLabel = 'Monitor groups';
 
     public static function make(): static
     {
@@ -75,6 +80,10 @@ class VitalsPlugin implements Plugin
 
         if ($this->hasAlertsWidget) {
             $panel->widgets([VitalsAlertsWidget::class]);
+        }
+
+        if ($this->hasGroups) {
+            $panel->resources([MonitorGroupResource::class]);
         }
     }
 
@@ -136,6 +145,25 @@ class VitalsPlugin implements Plugin
         return $this;
     }
 
+    /**
+     * Turns on monitor groups: a page to manage them, a group field on the
+     * monitor forms, and the rule that users see only the monitors in their
+     * groups unless the policy's viewAll ability lets them see every one.
+     */
+    public function groups(bool $condition = true): static
+    {
+        $this->hasGroups = $condition;
+
+        return $this;
+    }
+
+    public function groupsNavigationLabel(string $label): static
+    {
+        $this->groupsNavigationLabel = $label;
+
+        return $this;
+    }
+
     public function getNavigationLabel(): string
     {
         return $this->navigationLabel;
@@ -169,5 +197,15 @@ class VitalsPlugin implements Plugin
     public function hasAlertsWidget(): bool
     {
         return $this->hasAlertsWidget;
+    }
+
+    public function hasGroups(): bool
+    {
+        return $this->hasGroups;
+    }
+
+    public function getGroupsNavigationLabel(): string
+    {
+        return $this->groupsNavigationLabel;
     }
 }
