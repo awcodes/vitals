@@ -6,6 +6,7 @@ namespace Awcodes\Vitals\Commands;
 
 use Awcodes\Vitals\Models\Monitor;
 use Awcodes\Vitals\Support\TimedUptimeCheckRequest;
+use Awcodes\Vitals\VitalsPlugin;
 use Filament\Facades\Filament;
 use Filament\Panel;
 use Illuminate\Console\Command;
@@ -105,6 +106,27 @@ final class DoctorCommand extends Command
         foreach (['monitor_checks', 'monitor_incidents', 'monitor_daily_stats'] as $table) {
             $this->report(Schema::hasTable($table), "{$table} table exists", "{$table} is missing; run php artisan vitals:install and migrate");
         }
+
+        if (! $this->usesGroups()) {
+            return;
+        }
+
+        foreach (['monitor_groups', 'monitor_group_monitor', 'monitor_group_user'] as $table) {
+            $this->report(Schema::hasTable($table), "{$table} table exists", "{$table} is missing, and a panel turns on ->groups(); run php artisan vitals:install and migrate");
+        }
+    }
+
+    private function usesGroups(): bool
+    {
+        foreach (Filament::getPanels() as $panel) {
+            $plugin = $panel->hasPlugin(VitalsPlugin::ID) ? $panel->getPlugin(VitalsPlugin::ID) : null;
+
+            if ($plugin instanceof VitalsPlugin && $plugin->hasGroups()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

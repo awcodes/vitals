@@ -20,6 +20,8 @@ Vitals reads settings from three places: `config/vitals.php`, the plugin's optio
 | `attention_limit` | `5` | The most monitors listed under **Needs attention** before "View all" appears. |
 | `allow_private_addresses` | `false` | Whether monitors may point at private network addresses. See [Security](security.md#monitoring-internal-services). |
 | `policy` | `MonitorPolicy::class` | The policy registered for the `Monitor` model. See [Authorization](authorization.md). |
+| `groups.user_model` | `null` | The model group members are. `null` uses the auth provider's model. See [Groups](groups.md). |
+| `groups.user_title_attribute` | `'name'` | The attribute members are listed and searched by in the group form. |
 | `retention.enabled` | `true` | Whether `monitors:prune-history` prunes anything. |
 | `retention.checks_days` | `30` | Completed days of raw checks to keep. |
 | `retention.daily_stats_days` | `365` | Days of daily summaries to keep. |
@@ -43,6 +45,8 @@ $panel->plugin(
         ->slug('vitals')
         ->timezone(null)
         ->alertsWidget(true)
+        ->groups(false)
+        ->groupsNavigationLabel('Monitor groups')
 );
 ```
 
@@ -52,6 +56,8 @@ $panel->plugin(
 - `slug()` sets the page's URL segment.
 - `timezone()` overrides `vitals.timezone` for this panel.
 - `alertsWidget(false)` leaves the alerts widget off the panel's dashboard.
+- `groups()` turns on monitor groups, which decide who sees each site. See [Groups](groups.md).
+- `groupsNavigationLabel()` sets the Monitor groups page's navigation item and title.
 
 The options are per panel, so two panels can register the plugin with different labels or timezones.
 

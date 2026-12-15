@@ -29,6 +29,7 @@ purge:
     - database/migrations/*_create_monitors_table.php
     - database/migrations/*_add_vitals_columns_to_monitors_table.php
     - database/migrations/*_create_vitals_monitor_*_table.php
+    - database/migrations/*_create_vitals_monitor_groups_tables.php
     - config/vitals.php
     - config/uptime-monitor.php
 

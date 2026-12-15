@@ -11,10 +11,17 @@ use Awcodes\Vitals\Enums\MonitorHealth;
 use Awcodes\Vitals\Vitals;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 use Spatie\UptimeMonitor\Models\Enums\CertificateStatus;
@@ -52,6 +59,9 @@ use Spatie\Url\Url;
  * @property ?CarbonImmutable $paused_until
  * @property ?string $pause_reason
  * @property-read ?MonitorCheck $latestCheck
+ * @property-read Collection<int, MonitorGroup> $groups
+ *
+ * @method static Builder<static> visibleTo(?Authenticatable $user)
  */
 class Monitor extends BaseMonitor
 {
@@ -77,6 +87,52 @@ class Monitor extends BaseMonitor
     public function incidents(): HasMany
     {
         return $this->hasMany(MonitorIncident::class, 'monitor_id');
+    }
+
+    /** @return BelongsToMany<MonitorGroup, $this> */
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(MonitorGroup::class, 'monitor_group_monitor', 'monitor_id', 'monitor_group_id');
+    }
+
+    /**
+     * The users in any of this monitor's groups, each once. Vitals never
+     * sends notifications itself; an app that routes alerts by group asks
+     * for these.
+     *
+     * @return Collection<int, Model>
+     */
+    public function groupMembers(): Collection
+    {
+        $model = Vitals::userModel();
+
+        return $model::query()
+            ->whereIn((new $model)->getQualifiedKeyName(), DB::table('monitor_group_user')
+                ->join('monitor_group_monitor', 'monitor_group_monitor.monitor_group_id', '=', 'monitor_group_user.monitor_group_id')
+                ->where('monitor_group_monitor.monitor_id', $this->getKey())
+                ->select('monitor_group_user.user_id'))
+            ->get();
+    }
+
+    /**
+     * The monitors a user may see when groups are on: every monitor if the
+     * policy's viewAll ability allows it, otherwise those in the user's
+     * groups. A guest sees none.
+     *
+     * @param  Builder<Monitor>  $query
+     * @return Builder<Monitor>
+     */
+    public function scopeVisibleTo(Builder $query, ?Authenticatable $user): Builder
+    {
+        if (! $user instanceof Model) {
+            return $query->whereRaw('0 = 1');
+        }
+
+        if (Gate::forUser($user)->allows('viewAll', self::class)) {
+            return $query;
+        }
+
+        return $query->whereHas('groups', fn (Builder $groups): Builder => $groups->withMember($user));
     }
 
     public function isPaused(): bool

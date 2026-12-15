@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Awcodes\Vitals\Filament\Widgets;
 
 use Awcodes\Vitals\Models\Monitor;
+use Awcodes\Vitals\VitalsPlugin;
+use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\On;
@@ -43,6 +46,7 @@ final class VitalsAlertsWidget extends Widget
     public function refreshFailingSites(): void
     {
         $this->failingSites = Monitor::query()
+            ->when(VitalsPlugin::current()?->hasGroups() ?? false, fn (Builder $query): Builder => $query->visibleTo(Filament::auth()->user()))
             ->whereNull('paused_at')
             ->where(fn ($query) => $query
                 ->where(fn ($query) => $query

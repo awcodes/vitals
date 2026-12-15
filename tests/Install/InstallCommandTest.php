@@ -36,6 +36,7 @@ it('publishes the uptime-monitor and Vitals config and migrations', function ():
         'create_monitors_table.php',
         'create_vitals_monitor_checks_table.php',
         'create_vitals_monitor_daily_stats_table.php',
+        'create_vitals_monitor_groups_tables.php',
         'create_vitals_monitor_incidents_table.php',
     ]);
 });

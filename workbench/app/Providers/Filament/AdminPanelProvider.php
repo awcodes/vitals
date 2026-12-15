@@ -32,7 +32,7 @@ class AdminPanelProvider extends PanelProvider
             ->path('admin')
             ->login(Login::class)
             ->sidebarCollapsibleOnDesktop()
-            ->plugin(VitalsPlugin::make())
+            ->plugin(VitalsPlugin::make()->groups())
             ->theme(Theme::make('workbench')->html(
                 fn (): string => route('workbench.theme'),
             ))

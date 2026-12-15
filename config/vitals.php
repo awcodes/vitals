@@ -57,6 +57,16 @@ return [
     'policy' => MonitorPolicy::class,
 
     /*
+     * Monitor groups, used when the plugin's ->groups() is on. Members are
+     * instances of user_model; null uses the auth provider's model. The
+     * group form lists and searches users by user_title_attribute.
+     */
+    'groups' => [
+        'user_model' => null,
+        'user_title_attribute' => 'name',
+    ],
+
+    /*
      * Data retention, enforced by monitors:prune-history. Completed days of
      * checks are summarised into monitor_daily_stats before any raw check is
      * deleted. checks_days must be at least history_days, or raw checks are

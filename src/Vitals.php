@@ -6,6 +6,8 @@ namespace Awcodes\Vitals;
 
 use Filament\Support\Facades\FilamentTimezone;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\Model;
+use LogicException;
 
 final class Vitals
 {
@@ -31,6 +33,33 @@ final class Vitals
         $filament = FilamentTimezone::get();
 
         return $filament !== '' ? $filament : (string) config('app.timezone', 'UTC');
+    }
+
+    /**
+     * The model monitor group members are: vitals.groups.user_model, or the
+     * auth provider's model when that isn't set.
+     *
+     * @return class-string<Model>
+     */
+    public static function userModel(): string
+    {
+        $model = config('vitals.groups.user_model') ?? config('auth.providers.users.model');
+
+        if (! is_string($model) || ! is_a($model, Model::class, true)) {
+            throw new LogicException('Set vitals.groups.user_model to the Eloquent model monitor group members are.');
+        }
+
+        return $model;
+    }
+
+    /**
+     * The attribute members are listed and searched by in the group form.
+     */
+    public static function userTitleAttribute(): string
+    {
+        $attribute = config('vitals.groups.user_title_attribute');
+
+        return is_string($attribute) && $attribute !== '' ? $attribute : 'name';
     }
 
     /**
