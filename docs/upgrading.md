@@ -5,6 +5,26 @@ description: Move an application with its own spatie/laravel-uptime-monitor page
 
 # Upgrading
 
+## From 1.1 to 1.2
+
+If no panel calls `->groups()`, there is nothing to do.
+
+If one does, publish and run the new migration as you deploy. The Vitals page and the alerts widget need its columns:
+
+```bash
+php artisan vitals:install
+php artisan migrate
+```
+
+It adds an optional owner to groups, and a site's own name and server URL within a group. Existing groups have no owner and work as before. `vitals:doctor` reports missing columns.
+
+For users who can't view all monitors:
+
+- **Run uptime checks** checks only the monitors they can see, not every one.
+- **Add monitor** picks the group for them when they can use only one.
+
+Everything else in [Group owners](groups.md#group-owners) starts when a group has an owner. If your `Monitor` policy doesn't extend `MonitorPolicy`, add `createGroups` and `addExisting` to it to use them.
+
 ## From 1.0 to 1.1
 
 1.1 adds [monitor groups](groups.md). They are off until a panel calls `->groups()`, so nothing changes on upgrade. To use them, publish and run the new migration:

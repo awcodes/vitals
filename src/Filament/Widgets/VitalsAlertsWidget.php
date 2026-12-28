@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Awcodes\Vitals\Filament\Widgets;
 
 use Awcodes\Vitals\Models\Monitor;
+use Awcodes\Vitals\Support\MonitorDetails;
 use Awcodes\Vitals\VitalsPlugin;
 use Filament\Facades\Filament;
 use Filament\Widgets\Widget;
@@ -45,8 +46,11 @@ final class VitalsAlertsWidget extends Widget
     #[On(self::REFRESH_EVENT)]
     public function refreshFailingSites(): void
     {
+        $hasGroups = VitalsPlugin::current()?->hasGroups() ?? false;
+        $details = $hasGroups ? MonitorDetails::for(Filament::auth()->user()) : MonitorDetails::fromMonitors();
+
         $this->failingSites = Monitor::query()
-            ->when(VitalsPlugin::current()?->hasGroups() ?? false, fn (Builder $query): Builder => $query->visibleTo(Filament::auth()->user()))
+            ->when($hasGroups, fn (Builder $query): Builder => $query->visibleTo(Filament::auth()->user()))
             ->whereNull('paused_at')
             ->where(fn ($query) => $query
                 ->where(fn ($query) => $query
@@ -55,12 +59,13 @@ final class VitalsAlertsWidget extends Widget
                 ->orWhere(fn ($query) => $query
                     ->where('certificate_check_enabled', true)
                     ->where('certificate_status', CertificateStatus::INVALID)))
-            ->orderBy('name')
             ->get()
+            ->sortBy(fn (Monitor $site): string => $details->label($site), SORT_STRING | SORT_FLAG_CASE)
+            ->values()
             ->map(fn (Monitor $site): array => [
                 // Same fallback as the page's attention list, for monitors added
                 // outside Vitals without a name.
-                'name' => filled($site->name) ? $site->name : (string) $site->url?->getHost(),
+                'name' => $details->label($site),
                 'url' => $site->raw_url,
                 'uptimeFailing' => $site->uptime_status === UptimeStatus::DOWN,
                 'certificateFailing' => $site->certificate_status === CertificateStatus::INVALID,

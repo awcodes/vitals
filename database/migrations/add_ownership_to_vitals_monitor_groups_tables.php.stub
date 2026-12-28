@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+use Awcodes\Vitals\Vitals;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+/*
+ * An optional owner for each monitor group, and a site's own name and server
+ * URL within a group. Group names become unique per owner. Each change is
+ * skipped when it is already in place.
+ */
+return new class extends Migration
+{
+    public function up(): void
+    {
+        if (! Schema::hasColumn('monitor_groups', 'owner_id')) {
+            /** @var Model $user */
+            $user = new (Vitals::userModel());
+
+            Schema::table('monitor_groups', function (Blueprint $table) use ($user): void {
+                $table->foreignIdFor($user::class, 'owner_id')->nullable()->constrained($user->getTable(), $user->getKeyName())->nullOnDelete();
+            });
+        }
+
+        if (Schema::hasIndex('monitor_groups', ['name'], 'unique')) {
+            Schema::table('monitor_groups', function (Blueprint $table): void {
+                $table->dropUnique(['name']);
+            });
+        }
+
+        if (! Schema::hasIndex('monitor_groups', ['owner_id', 'name'], 'unique')) {
+            Schema::table('monitor_groups', function (Blueprint $table): void {
+                $table->unique(['owner_id', 'name']);
+            });
+        }
+
+        foreach (['site_name', 'site_server_url'] as $column) {
+            if (! Schema::hasColumn('monitor_group_monitor', $column)) {
+                Schema::table('monitor_group_monitor', function (Blueprint $table) use ($column): void {
+                    $table->string($column)->nullable();
+                });
+            }
+        }
+    }
+
+    /**
+     * Deliberately drops nothing, like the other Vitals migrations.
+     */
+    public function down(): void {}
+};

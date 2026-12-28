@@ -47,6 +47,7 @@ $panel->plugin(
         ->alertsWidget(true)
         ->groups(false)
         ->groupsNavigationLabel('Monitor groups')
+        ->recordActions([])
 );
 ```
 
@@ -58,6 +59,7 @@ $panel->plugin(
 - `alertsWidget(false)` leaves the alerts widget off the panel's dashboard.
 - `groups()` turns on monitor groups, which decide who sees each site. See [Groups](groups.md).
 - `groupsNavigationLabel()` sets the Monitor groups page's navigation item and title.
+- `recordActions()` adds your own Filament actions to each site's menu, as an array or a closure that returns one. Each receives the monitor as `$record` and does its own authorization.
 
 The options are per panel, so two panels can register the plugin with different labels or timezones.
 

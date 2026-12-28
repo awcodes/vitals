@@ -114,6 +114,12 @@ final class DoctorCommand extends Command
         foreach (['monitor_groups', 'monitor_group_monitor', 'monitor_group_user'] as $table) {
             $this->report(Schema::hasTable($table), "{$table} table exists", "{$table} is missing, and a panel turns on ->groups(); run php artisan vitals:install and migrate");
         }
+
+        foreach (['monitor_groups' => ['owner_id'], 'monitor_group_monitor' => ['site_name', 'site_server_url']] as $table => $columns) {
+            if (Schema::hasTable($table)) {
+                $this->report(Schema::hasColumns($table, $columns), "{$table} has its 1.2 columns", "{$table} is missing " . implode(', ', $columns) . '; run php artisan vitals:install and migrate');
+            }
+        }
     }
 
     private function usesGroups(): bool

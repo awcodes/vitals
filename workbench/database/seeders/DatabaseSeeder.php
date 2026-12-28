@@ -21,6 +21,6 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Runs only in the local environment, which testbench.yaml sets.
-        $this->call(VitalsDemoSeeder::class);
+        $this->call([VitalsDemoSeeder::class, GroupOwnersSeeder::class]);
     }
 }

@@ -30,6 +30,7 @@ it('publishes the uptime-monitor and Vitals config and migrations', function ():
         ->assertSuccessful();
 
     expect(installedNames())->toBe([
+        'add_ownership_to_vitals_monitor_groups_tables.php',
         'add_vitals_columns_to_monitors_table.php',
         'config/uptime-monitor.php',
         'config/vitals.php',

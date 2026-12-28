@@ -123,6 +123,7 @@ describe('visibility', function (): void {
 describe('adding and editing monitors', function (): void {
     it('puts a new site in one of the member\'s groups', function (): void {
         ignoreChecks();
+        $this->personal->members()->attach($this->member);
         $this->actingAs($this->member);
 
         livewire(VitalsPage::class)

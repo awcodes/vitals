@@ -40,6 +40,7 @@ class VitalsServiceProvider extends PackageServiceProvider
         'create_vitals_monitor_incidents_table',
         'create_vitals_monitor_daily_stats_table',
         'create_vitals_monitor_groups_tables',
+        'add_ownership_to_vitals_monitor_groups_tables',
     ];
 
     public static string $name = 'vitals';

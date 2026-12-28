@@ -8,6 +8,9 @@ use Awcodes\Vitals\Filament\Pages\VitalsPage;
 use Awcodes\Vitals\Filament\Resources\MonitorGroups\MonitorGroupResource;
 use Awcodes\Vitals\Filament\Widgets\VitalsAlertsWidget;
 use BackedEnum;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Contracts\Plugin;
 use Filament\Facades\Filament;
 use Filament\Panel;
@@ -35,6 +38,9 @@ class VitalsPlugin implements Plugin
     protected bool $hasGroups = false;
 
     protected string $groupsNavigationLabel = 'Monitor groups';
+
+    /** @var array<Action | ActionGroup> | Closure */
+    protected array | Closure $recordActions = [];
 
     public static function make(): static
     {
@@ -164,6 +170,19 @@ class VitalsPlugin implements Plugin
         return $this;
     }
 
+    /**
+     * Your own actions for each site's menu on the Vitals page. Each gets the
+     * monitor as $record and does its own authorization.
+     *
+     * @param  array<Action | ActionGroup> | Closure(): array<Action | ActionGroup>  $actions
+     */
+    public function recordActions(array | Closure $actions): static
+    {
+        $this->recordActions = $actions;
+
+        return $this;
+    }
+
     public function getNavigationLabel(): string
     {
         return $this->navigationLabel;
@@ -202,6 +221,12 @@ class VitalsPlugin implements Plugin
     public function hasGroups(): bool
     {
         return $this->hasGroups;
+    }
+
+    /** @return array<Action | ActionGroup> */
+    public function getRecordActions(): array
+    {
+        return value($this->recordActions);
     }
 
     public function getGroupsNavigationLabel(): string

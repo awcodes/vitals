@@ -92,7 +92,32 @@ class Monitor extends BaseMonitor
     /** @return BelongsToMany<MonitorGroup, $this> */
     public function groups(): BelongsToMany
     {
-        return $this->belongsToMany(MonitorGroup::class, 'monitor_group_monitor', 'monitor_id', 'monitor_group_id');
+        return $this->belongsToMany(MonitorGroup::class, 'monitor_group_monitor', 'monitor_id', 'monitor_group_id')
+            ->withPivot(['site_name', 'site_server_url']);
+    }
+
+    /** @return list<int> */
+    public function groupKeys(): array
+    {
+        return $this->groups()->pluck('monitor_groups.id')->map(intval(...))->values()->all();
+    }
+
+    /** @return list<int> */
+    public function groupKeysOwnedBy(Model $user): array
+    {
+        return $this->groups()->where('monitor_groups.owner_id', $user->getKey())->pluck('monitor_groups.id')->map(intval(...))->values()->all();
+    }
+
+    /**
+     * Whether the user owns a group with this monitor while a group they
+     * don't own has it too, so changing the monitor itself would change it
+     * for others.
+     */
+    public function isSharedBeyond(Model $user): bool
+    {
+        $owned = $this->groupKeysOwnedBy($user);
+
+        return $owned !== [] && array_diff($this->groupKeys(), $owned) !== [];
     }
 
     /**
