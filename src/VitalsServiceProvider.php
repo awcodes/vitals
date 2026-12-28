@@ -10,6 +10,7 @@ use Awcodes\Vitals\Commands\ResumeExpiredMonitorPausesCommand;
 use Awcodes\Vitals\Models\Monitor;
 use Awcodes\Vitals\Models\MonitorGroup;
 use Awcodes\Vitals\Policies\MonitorGroupPolicy;
+use Awcodes\Vitals\Support\TimedUptimeCheckRequest;
 use Awcodes\Vitals\Support\UptimeCheckTimings;
 use BladeUI\Icons\Factory as IconFactory;
 use Filament\Support\Assets\Css;
@@ -140,8 +141,8 @@ class VitalsServiceProvider extends PackageServiceProvider
     {
         $command->newLine();
         $command->line('Set these in config/uptime-monitor.php:');
-        $command->line("  'monitor_model' => \\Awcodes\\Vitals\\Models\\Monitor::class,");
-        $command->line("  'actions' => ['send_uptime_check_request' => \\Awcodes\\Vitals\\Support\\TimedUptimeCheckRequest::class],");
+        $command->line('  \'monitor_model\' => \\' . Monitor::class . '::class,');
+        $command->line('  \'actions\' => [\'send_uptime_check_request\' => \\' . TimedUptimeCheckRequest::class . '::class],');
         $command->line("  'notifications' => ['resend_uptime_check_failed_notification_every_minutes' => 0, ...],  // recommended");
         $command->newLine();
         $command->line('Then run php artisan vitals:doctor to check the installation.');
