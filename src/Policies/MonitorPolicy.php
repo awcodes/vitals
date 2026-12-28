@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Awcodes\Vitals\Policies;
 
 use Awcodes\Vitals\Models\Monitor;
+use Awcodes\Vitals\Models\MonitorGroup;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
@@ -74,5 +75,34 @@ class MonitorPolicy
     public function manageGroups(Authenticatable $user): bool
     {
         return true;
+    }
+
+    /**
+     * Creating monitor groups of one's own, and editing and deleting them.
+     * It is checked against the model class, without a record.
+     */
+    public function createGroups(Authenticatable $user): bool
+    {
+        return $this->manageGroups($user);
+    }
+
+    /**
+     * Putting monitors in a group the user belongs to. Users who can view
+     * all monitors may use any group and are not asked.
+     */
+    public function addToGroup(Authenticatable $user, MonitorGroup $group): bool
+    {
+        return true;
+    }
+
+    /**
+     * Adding a site that is already monitored outside the user's own groups:
+     * the existing monitor, with its history, is put in the groups they
+     * choose. Without it the form says the site is already monitored. It is
+     * checked against the model class, without a record.
+     */
+    public function addExisting(Authenticatable $user): bool
+    {
+        return false;
     }
 }

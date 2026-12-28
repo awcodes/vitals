@@ -2,6 +2,26 @@
 
 All notable changes to `awcodes/vitals` are documented in this file.
 
+## 1.2.0 - 2026-12-28
+
+- Groups can have an owner. A new `createGroups` ability lets people create
+  groups and manage the ones they own; `manageGroups` still covers every group.
+  Group names are now unique per owner.
+- A site can have its own name and server URL in a group. When a site is also in
+  groups an owner doesn't own, their edits, URL changes and removal affect only
+  their groups, and pausing isn't offered.
+- A new `addExisting` ability, denied by default, puts a site that is already
+  monitored in the user's groups instead of refusing it, and dispatches
+  `ExistingMonitorAdded`. A new `addToGroup` ability can close a group to its
+  members' additions.
+- `VitalsPlugin::recordActions()` adds your own actions to each site's menu.
+- `MonitorDetails::for($user)` gives the name and server URL a user sees.
+- URLs that differ only in the case of the scheme or host are one site.
+- For users who can't view all monitors, **Run uptime checks** checks only the
+  monitors they can see, and Add monitor picks their group when there is one.
+- A new migration, `add_ownership_to_vitals_monitor_groups_tables`. Apps using
+  groups must publish and run it. See the upgrade guide.
+
 ## 1.1.0 - 2026-12-15
 
 - Monitor groups, off until a panel calls `VitalsPlugin::make()->groups()`. A

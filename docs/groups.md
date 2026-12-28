@@ -43,18 +43,21 @@ The migration creates `monitor_groups`, `monitor_group_monitor` and `monitor_gro
   - Everyone else chooses from their own groups and must pick at least one, so a site they add stays visible to them. Editing a site keeps any groups they can't see.
 - **A Group filter** on the table.
 
-A site can only be monitored once. When someone adds a URL that already exists outside their groups, the form says so and suggests asking someone who manages groups to add it to theirs.
+A site can only be monitored once. When someone adds a URL that already exists outside their groups, the form says so and suggests asking someone who manages groups to add it to theirs. The policy can [let them add it themselves](#adding-a-site-that-is-already-monitored) instead.
 
-**Run uptime checks** still checks every monitor.
+**Run uptime checks** checks the monitors the user can see.
 
 ## Who sees what
 
-Two policy abilities control groups. Both are allowed by the default policy, so turning groups on changes nothing until you restrict them:
+Policy abilities control groups. The default policy allows `viewAll` and `manageGroups`, so turning groups on changes nothing until you restrict them:
 
 | Ability | Controls |
 | --- | --- |
 | `viewAll` | Seeing every monitor whatever its groups, and putting a site in any group or none. |
-| `manageGroups` | The Monitor groups page: creating, editing and deleting groups and choosing their members. |
+| `manageGroups` | Every group on the Monitor groups page, their owners and their members. |
+| `createGroups` | Creating groups, and editing and deleting [the ones you own](#group-owners). Follows `manageGroups` by default. |
+| `addToGroup` | Putting sites in a group you belong to. Receives the group. Allowed by default. |
+| `addExisting` | [Adding a site that is already monitored](#adding-a-site-that-is-already-monitored). Denied by default. |
 
 Restrict them in your policy, for example to admins:
 
@@ -76,9 +79,85 @@ class VitalsMonitorPolicy extends MonitorPolicy
 }
 ```
 
-See [Authorization](authorization.md) for registering it. The group model has its own policy, `MonitorGroupPolicy`, which defers every ability to `manageGroups`, so there is one place to decide.
+See [Authorization](authorization.md) for registering it. The group model has its own policy, `MonitorGroupPolicy`, which defers to these abilities, so there is one place to decide.
 
 Monitors in no group are visible only to users who can view all monitors.
+
+## Group owners
+
+A group can have an owner, who is always a member. Allow `createGroups` for people who should run their own groups:
+
+- They get the Monitor groups page, listing only the groups they own. A group they create is theirs.
+- They choose its name and its sites, from the sites they can see. They don't choose members, because that list names every user.
+- Deleting their group also deletes the sites that are in no other group, with their history. The confirmation says so.
+
+Someone with `manageGroups` sees every group, can set or clear its owner and chooses its members. A group without an owner is changed only by them. Deleting a user leaves their groups without an owner.
+
+Group names are unique per owner, so several people can each have a group called "My sites".
+
+### Sites in several people's groups
+
+When a site is in a group you own and also in a group you don't, what you change stays on your side. This doesn't apply to users who can view all monitors: they always change the monitor itself.
+
+| Action | What it does |
+| --- | --- |
+| Edit the name or server URL | Kept for the groups you own. Other groups keep theirs. |
+| Edit the URL | Moves the groups you own to the monitor for the new URL, which is created if needed. |
+| **Remove** | Takes the site out of the groups you own. It is deleted, with its history, only when that leaves it in no group. |
+| Pause, resume and certificate checks | Not offered, because they would affect the other groups. |
+
+If you own every group the site is in, these change or delete the monitor itself. Members who don't own any of its groups also act on the monitor itself, as far as the policy lets them.
+
+### Adding a site that is already monitored
+
+Allow `addExisting` and adding a URL that someone else already monitors puts the existing monitor in the chosen groups, under the name and server URL just entered. It isn't checked again, and its history comes with it, so allow this only where people may see each other's uptime history. They don't see the other groups' names or details for the site.
+
+`Awcodes\Vitals\Events\ExistingMonitorAdded` is dispatched with the monitor and the keys of the groups it was added to. A paused monitor stays paused; listen for the event if you want to resume it.
+
+### Letting people run their own groups
+
+Put together, this policy gives everyone their own groups and lets admins manage everything:
+
+```php
+use App\Models\User;
+use Awcodes\Vitals\Models\MonitorGroup;
+use Awcodes\Vitals\Policies\MonitorPolicy;
+use Illuminate\Contracts\Auth\Authenticatable;
+
+class VitalsMonitorPolicy extends MonitorPolicy
+{
+    public function viewAll(Authenticatable $user): bool
+    {
+        return $user->is_admin;
+    }
+
+    public function manageGroups(Authenticatable $user): bool
+    {
+        return $user->is_admin;
+    }
+
+    public function createGroups(Authenticatable $user): bool
+    {
+        return true;
+    }
+
+    public function addToGroup(Authenticatable $user, MonitorGroup $group): bool
+    {
+        return $group->isOwnedBy($user);
+    }
+
+    public function addExisting(Authenticatable $user): bool
+    {
+        return true;
+    }
+}
+```
+
+People need a group before they can add a site, so you may want to create one with each account:
+
+```php
+MonitorGroup::create(['name' => 'My sites', 'owner_id' => $user->id]);
+```
 
 ## Alerts by group
 
@@ -108,4 +187,5 @@ Then set `notifications.notifiable` in `config/uptime-monitor.php` to that class
 ## In your own code
 
 - `Monitor::query()->visibleTo($user)` scopes a query to the monitors a user can see, following `viewAll` and their groups. It applies whether or not a panel turns groups on, so use it where you list monitors yourself.
+- `MonitorDetails::for($user)` gives the name and server URL a user sees for each monitor: `name($monitor)`, `label($monitor)`, which falls back to the host, and `serverUrl($monitor)`. Use it instead of `$monitor->name` wherever someone who can't view all monitors sees it, including in notifications.
 - `$monitor->groups` and `$group->monitors` and `$group->members` are ordinary many-to-many relationships.

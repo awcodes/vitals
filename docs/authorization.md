@@ -9,7 +9,7 @@ Vitals authorizes the page and every action through a policy registered for its 
 
 ## The default policy
 
-`Awcodes\Vitals\Policies\MonitorPolicy` allows every ability for any authenticated user. Access to the panel itself stays with your user model's `canAccessPanel()`, so by default anyone who can reach the panel can use Vitals fully.
+`Awcodes\Vitals\Policies\MonitorPolicy` allows every ability except `addExisting` for any authenticated user. Access to the panel itself stays with your user model's `canAccessPanel()`, so by default anyone who can reach the panel can use Vitals fully.
 
 | Ability | Controls |
 | --- | --- |
@@ -21,7 +21,10 @@ Vitals authorizes the page and every action through a policy registered for its 
 | `pause` | **Pause monitoring** and **Resume monitoring**. |
 | `runChecks` | **Run uptime checks** and **Check now**. It is checked against the model class, without a record. |
 | `viewAll` | With [groups](groups.md) on, seeing every monitor whatever its groups. Checked against the model class. |
-| `manageGroups` | With [groups](groups.md) on, the Monitor groups page. Checked against the model class. |
+| `manageGroups` | With [groups](groups.md) on, every group on the Monitor groups page. Checked against the model class. |
+| `createGroups` | With [groups](groups.md) on, creating groups and managing the ones you own. Follows `manageGroups` by default. Checked against the model class. |
+| `addToGroup` | With [groups](groups.md) on, putting sites in a group you belong to. Checked against the model class, with the group. |
+| `addExisting` | With [groups](groups.md) on, adding a site that is already monitored to your own groups. Denied by default. Checked against the model class. |
 
 An action the policy denies is hidden, and calling it anyway is refused.
 
@@ -71,4 +74,4 @@ Vitals only registers `vitals.policy` when no policy is registered for the model
 
 ## Monitor groups
 
-The `MonitorGroup` model has its own policy, `Awcodes\Vitals\Policies\MonitorGroupPolicy`, which defers every ability to the `Monitor` policy's `manageGroups`. Restrict `manageGroups` and `viewAll` in your `Monitor` policy rather than replacing the group policy. See [Groups](groups.md#who-sees-what).
+The `MonitorGroup` model has its own policy, `Awcodes\Vitals\Policies\MonitorGroupPolicy`, which defers to the `Monitor` policy's `manageGroups` and, for groups a user owns, `createGroups`. Restrict those in your `Monitor` policy rather than replacing the group policy. See [Groups](groups.md#who-sees-what).
