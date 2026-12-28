@@ -2,7 +2,7 @@
 
 All notable changes to `awcodes/vitals` are documented in this file.
 
-## Unreleased
+## 1.2.0 - 2026-12-28
 
 - Groups can have an owner. A new `createGroups` ability lets people create
   groups and manage the ones they own; `manageGroups` still covers every group.
