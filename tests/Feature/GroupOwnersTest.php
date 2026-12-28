@@ -488,8 +488,9 @@ it('upgrades existing group tables, and can run again', function (): void {
     $this->bens->update(['name' => 'Yours']);
 
     Schema::table('monitor_groups', function (Blueprint $table): void {
-        $table->dropUnique(['owner_id', 'name']);
+        // MySQL keeps an index that a foreign key still needs.
         $table->dropForeign(['owner_id']);
+        $table->dropUnique(['owner_id', 'name']);
         $table->dropColumn('owner_id');
         $table->unique('name');
     });
